@@ -96,7 +96,8 @@ tr.done td{opacity:.5;text-decoration:line-through}
 <div class="prev" id="hTot" style="margin-top:16px;font-size:16px"></div>
 <button class="pri" id="hExp" style="margin-top:10px">⬇ Export Excel</button>
 <div style="margin-top:8px;max-width:520px"><label>Kelompok data yang akan diexport</label><select id="hExpBatch"><option value="all">Semua hutangan</option></select><small class="mu">Pilih kelompok hasil copy-paste milikmu. Kelompok teman atau paste lain tidak akan ikut.</small></div>
-<button type="button" id="hAllPaid" style="margin-top:10px;cursor:pointer;position:relative;z-index:2">✓ Tandai semua hutang belum lunas sebagai lunas</button> <span class="msg" id="hAllMsg"></span> <span class="msg" id="hExpMsg"></span>
+<button type="button" id="hAllPaid" style="margin-top:10px;cursor:pointer;position:relative;z-index:2">✓ Tandai semua hutang belum lunas sebagai lunas</button> <span class="msg" id="hAllMsg"></span>
+<button type="button" id="hDeletePaid" style="margin-top:10px;margin-left:6px;background:#b4231f;color:white;border-color:#b4231f;font-weight:700;padding:10px 14px">🗑 Hapus semua hutangan yang sudah lunas</button> <span class="msg" id="hDeletePaidMsg"></span> <span class="msg" id="hExpMsg"></span>
 <p class="mu">Export berisi hutang yang belum lunas, 3 sheet: UTANG OBAT (BPJS), UTANG UMUM DAN ASURANSI, dan REAGEN.</p>
 </section>
 
@@ -676,6 +677,26 @@ function markAllPaid(){
  btn.textContent='✓ Tandai semua hutang belum lunas sebagai lunas';
  render();
  msg.textContent='Berhasil! '+unpaid.length+' hutang sudah ditandai lunas.';
+}
+const deletePaidButton=$('hDeletePaid');
+if(deletePaidButton){
+ let deletePaidConfirm=false;
+ deletePaidButton.addEventListener('click',function(event){
+  event.preventDefault();event.stopPropagation();
+  const paid=S.hutang.filter(x=>x && x.lunas===true).length;
+  const msg=$('hDeletePaidMsg');
+  if(!paid){msg.textContent='Belum ada hutangan berstatus lunas untuk dihapus.';return}
+  if(!deletePaidConfirm){
+   deletePaidConfirm=true;
+   deletePaidButton.textContent='⚠ Klik sekali lagi untuk hapus '+paid+' hutangan lunas';
+   msg.textContent='Hanya data yang sudah dicentang lunas yang akan dihapus. Hutangan belum lunas tetap aman.';
+   return;
+  }
+  S.hutang=S.hutang.filter(x=>!x || x.lunas!==true);
+  save();render();deletePaidConfirm=false;
+  deletePaidButton.textContent='🗑 Hapus semua hutangan yang sudah lunas';
+  msg.textContent=paid+' hutangan lunas berhasil dihapus dari browser ini.';
+ });
 }
 const allPaidButton=$('hAllPaid');
 if(allPaidButton){
