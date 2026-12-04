@@ -50,7 +50,7 @@ tr.done td{opacity:.5;text-decoration:line-through}
 <p class="mu">Memeriksa sesi login...</p>
 </section>
 <div id="appContent" style="display:none">
-<div class="appHeader"><h1>💊 Hutangan & Kekosongan Obat</h1><div id="authBar" style="display:none"><p id="authStatus" class="mu" aria-live="polite"></p><button id="googleLogout" type="button">Logout</button></div></div>
+<div class="appHeader"><h1>💊 Hutangan & Kekosongan Obat</h1><div id="authBar" style="display:none"><p id="authStatus" class="mu" aria-live="polite"></p><button id="hDeletePaid" type="button" style="background:#b4231f;color:#fff;border:0;border-radius:999px;padding:10px 14px;font-weight:700;box-shadow:0 4px 14px #0003;white-space:nowrap">🗑 Hapus Hutang Lunas</button><button id="googleLogout" type="button">Logout</button></div></div>
 <div class="stats">
 <div class="stat"><small>Total hutang belum lunas</small><b id="sH">Rp0</b></div>
 <div class="stat"><small>Obat kosong (belum terpenuhi)</small><b id="sK">0</b></div>
@@ -654,6 +654,24 @@ $('hAdd').onclick=()=>{
  S.hutang.unshift({k:uid(),tgl:today(),kat:$('hK').value,ket:$('hKet').value.trim(),pihak:p,id:m.id,nama:m.nama,qty:q,hpp:m.hpp,lunas:false});
  $('hMsg').textContent='';$('hB').value='';$('hQ').value=1;prev('hB','hQ','hPrev','Pilih barang dan isi qty — total otomatis dihitung.');save();render();
 };
+const deletePaidTop=$('hDeletePaid');
+if(deletePaidTop){
+ let deletePaidArmed=false;
+ deletePaidTop.addEventListener('click',function(event){
+  event.preventDefault();event.stopPropagation();
+  const paid=S.hutang.filter(x=>x&&x.lunas===true).length;
+  if(!paid){deletePaidTop.textContent='Tidak ada hutang lunas';deletePaidArmed=false;return}
+  if(!deletePaidArmed){
+   deletePaidArmed=true;
+   deletePaidTop.textContent='⚠ Klik lagi hapus '+paid+' hutang lunas';
+   return;
+  }
+  S.hutang=S.hutang.filter(x=>!x||x.lunas!==true);
+  deletePaidArmed=false;
+  deletePaidTop.textContent='🗑 Hapus Hutang Lunas';
+  save();render();
+ });
+}
 function markAllPaid(){
  const msg=$('hAllMsg');
  const btn=$('hAllPaid');
