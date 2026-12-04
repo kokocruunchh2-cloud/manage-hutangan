@@ -81,13 +81,12 @@ tr.done td{opacity:.5;text-decoration:line-through}
 <p class="mu">Salin baris dari Excel (kolom: NO, NAMA OBAT, JUMLAH, KETERANGAN, HPP, TOTAL HARGA, DISTRIBUTOR), tempel di bawah. Baris berketerangan "sudah distribusi" otomatis dilewati.</p>
 <textarea id="hImpT" rows="5"></textarea>
 <button id="hImp" style="margin-top:6px">Impor hutangan</button> <span class="msg" id="hImpMsg"></span></details>
-<div style="margin-top:14px;max-width:520px;padding:12px;border:1px solid var(--line);border-radius:10px">
-<label for="hDeleteDate">Hapus hutangan berdasarkan tanggal input</label>
-<div class="row" style="align-items:end">
-<div style="flex:1"><select id="hDeleteDate" style="width:100%"><option value="">Pilih tanggal hutangan</option></select></div>
-<button type="button" id="hDeleteDateBtn" class="del" style="white-space:nowrap;padding:10px 14px">🗑 Hapus tanggal ini</button>
-</div>
-<small class="mu">Semua hutangan pada tanggal yang dipilih akan dihapus sekaligus, termasuk yang sudah lunas.</small>
+<div style="margin-top:14px;max-width:520px;padding:14px;border:2px solid var(--ac);border-radius:10px">
+<strong style="display:block;margin-bottom:8px">🗑 HAPUS HUTANGAN PER TANGGAL</strong>
+<label for="hDeleteDate">1. Pilih tanggal input hutangan</label>
+<select id="hDeleteDate" style="display:block;width:100%;margin-bottom:10px"><option value="">-- Pilih tanggal hutangan --</option></select>
+<button type="button" id="hDeleteDateBtn" class="pri" style="display:block!important;width:100%;padding:12px;font-size:15px">🗑 HAPUS SEMUA HUTANGAN PADA TANGGAL INI</button>
+<small class="mu" style="display:block;margin-top:8px">Semua item pada tanggal terpilih akan dihapus sekaligus, termasuk yang sudah lunas. Akan ada konfirmasi sebelum dihapus.</small>
 </div>
 <div style="margin-top:12px;max-width:520px">
 <label for="hSearch">Cari hutangan</label>
