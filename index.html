@@ -81,10 +81,17 @@ tr.done td{opacity:.5;text-decoration:line-through}
 <p class="mu">Salin baris dari Excel (kolom: NO, NAMA OBAT, JUMLAH, KETERANGAN, HPP, TOTAL HARGA, DISTRIBUTOR), tempel di bawah. Baris berketerangan "sudah distribusi" otomatis dilewati.</p>
 <textarea id="hImpT" rows="5"></textarea>
 <button id="hImp" style="margin-top:6px">Impor hutangan</button> <span class="msg" id="hImpMsg"></span></details>
-<div style="margin-top:14px;max-width:520px">
-<label for="hSearch">Cari hutangan lama untuk dihapus</label>
+<div style="margin-top:14px;max-width:520px;padding:12px;border:1px solid var(--line);border-radius:10px">
+<label for="hDeleteDate">Hapus hutangan berdasarkan tanggal input</label>
+<div class="row" style="align-items:end">
+<div style="flex:1"><select id="hDeleteDate" style="width:100%"><option value="">Pilih tanggal hutangan</option></select></div>
+<button type="button" id="hDeleteDateBtn" class="del" style="white-space:nowrap;padding:10px 14px">🗑 Hapus tanggal ini</button>
+</div>
+<small class="mu">Semua hutangan pada tanggal yang dipilih akan dihapus sekaligus, termasuk yang sudah lunas.</small>
+</div>
+<div style="margin-top:12px;max-width:520px">
+<label for="hSearch">Cari hutangan</label>
 <input id="hSearch" type="search" placeholder="Ketik nama obat, kode, distributor, atau tanggal...">
-<small class="mu">Ketik kata kunci agar hutangan yang dicari muncul tanpa scroll panjang, lalu klik ✕ pada barisnya.</small>
 </div>
 <div id="hGroups"></div>
 <div class="prev" id="hTot" style="margin-top:16px;font-size:16px"></div>
@@ -754,10 +761,24 @@ document.addEventListener('change',e=>{
 });
 
 let hSearch='';
+$('hDeleteDateBtn').addEventListener('click',()=>{
+ const date=$('hDeleteDate').value;
+ if(!date){alert('Pilih tanggal hutangan dulu ya.');return}
+ const count=S.hutang.filter(h=>String(h.tgl)===date).length;
+ if(!count){alert('Tidak ada hutangan pada tanggal tersebut.');return}
+ if(!confirm('Yakin hapus '+count+' hutangan pada tanggal '+date+'? Data yang dihapus tidak bisa dikembalikan.'))return;
+ S.hutang=S.hutang.filter(h=>String(h.tgl)!==date);
+ save();render();
+ alert(count+' hutangan tanggal '+date+' berhasil dihapus.');
+});
 let dlN=-1;
 function dl(){$('dl').innerHTML=S.master.map(m=>`<option value="${esc(m.nama)}">${esc(m.id)}</option>`).join('')}
 $('hSearch').addEventListener('input',e=>{hSearch=e.target.value.trim().toLocaleLowerCase('id');render()});
 function render(){
+ const dateSelect=$('hDeleteDate'),selectedDate=dateSelect.value;
+ const dates=[...new Set(S.hutang.map(h=>String(h.tgl||'')).filter(Boolean))];
+ dateSelect.innerHTML='<option value="">Pilih tanggal hutangan</option>'+dates.map(d=>'<option value="'+esc(d)+'">'+esc(d)+' ('+S.hutang.filter(h=>String(h.tgl)===d).length+' item)</option>').join('');
+ if(dates.includes(selectedDate))dateSelect.value=selectedDate;
  refreshExportBatchOptions();
  if(dlN!==S.master.length){dlN=S.master.length;dl()}
  $('dlD').innerHTML=[...new Set(S.hutang.map(h=>h.pihak))].map(p=>`<option value="${esc(p)}">`).join('');
