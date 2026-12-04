@@ -81,6 +81,11 @@ tr.done td{opacity:.5;text-decoration:line-through}
 <p class="mu">Salin baris dari Excel (kolom: NO, NAMA OBAT, JUMLAH, KETERANGAN, HPP, TOTAL HARGA, DISTRIBUTOR), tempel di bawah. Baris berketerangan "sudah distribusi" otomatis dilewati.</p>
 <textarea id="hImpT" rows="5"></textarea>
 <button id="hImp" style="margin-top:6px">Impor hutangan</button> <span class="msg" id="hImpMsg"></span></details>
+<div style="margin-top:14px;max-width:520px">
+<label for="hSearch">Cari hutangan lama untuk dihapus</label>
+<input id="hSearch" type="search" placeholder="Ketik nama obat, kode, distributor, atau tanggal...">
+<small class="mu">Ketik kata kunci agar hutangan yang dicari muncul tanpa scroll panjang, lalu klik ✕ pada barisnya.</small>
+</div>
 <div id="hGroups"></div>
 <div class="prev" id="hTot" style="margin-top:16px;font-size:16px"></div>
 <button class="pri" id="hExp" style="margin-top:10px">⬇ Export Excel</button>
@@ -659,12 +664,12 @@ function markAllPaid(){
   msg.textContent='Periksa jumlahnya. Klik tombol sekali lagi untuk melanjutkan.';
   return;
  }
- S.hutang=S.hutang.filter(x=>!unpaid.includes(x));
+ unpaid.forEach(x=>{x.lunas=true;});
  save();
  btn.dataset.confirming='';
  btn.textContent='✓ Tandai semua hutang belum lunas sebagai lunas';
  render();
- msg.textContent='Berhasil! '+unpaid.length+' riwayat hutang lunas dihapus.';
+ msg.textContent='Berhasil! '+unpaid.length+' hutang sudah ditandai lunas.';
 }
 const allPaidButton=$('hAllPaid');
 if(allPaidButton){
@@ -744,17 +749,14 @@ document.addEventListener('change',e=>{
  const c=e.target.closest('[data-c]');if(!c)return;
  const list=c.dataset.c==='h'?S.hutang:S.kosong;
  const it=list.find(x=>x.k===c.dataset.k);
- if(it){
-  if(c.dataset.c==='h'){
-   if(c.checked)S.hutang=S.hutang.filter(x=>x.k!==it.k);
-   else it.lunas=false;
-  }else it.ok=c.checked;
- }
+ if(it){if(c.dataset.c==='h')it.lunas=c.checked;else it.ok=c.checked}
  save();render();
 });
 
+let hSearch='';
 let dlN=-1;
 function dl(){$('dl').innerHTML=S.master.map(m=>`<option value="${esc(m.nama)}">${esc(m.id)}</option>`).join('')}
+$('hSearch').addEventListener('input',e=>{hSearch=e.target.value.trim().toLocaleLowerCase('id');render()});
 function render(){
  refreshExportBatchOptions();
  if(dlN!==S.master.length){dlN=S.master.length;dl()}
@@ -767,8 +769,10 @@ function render(){
  $('hGrp').innerHTML=Object.entries(per).map(([p,t])=>`<span class="chip">${esc(p)}: <b>${rp(t)}</b></span>`).join('');
  const hRow=h=>`<tr class="${h.lunas?'done':''}"><td>${h.tgl}</td><td>${esc(h.pihak)}</td><td><input data-hk="${h.k}" value="${esc(h.id||'')}" style="width:80px"></td><td>${esc(h.nama)}</td><td class="n">${h.qty}</td><td>${esc(h.ket||'')}</td><td class="n">${rp(hp(h))}</td><td class="n"><b>${rp(h.qty*hp(h))}</b></td><td><input type="checkbox" style="width:auto" data-c="h" data-k="${h.k}" ${h.lunas?'checked':''}></td><td><button class="del" data-a="hd" data-k="${h.k}">✕</button></td></tr>`;
  const KAT=[['bpjs','BPJS'],['umum','Umum / Asuransi'],['reagen','Reagen']];
- $('hGroups').innerHTML=KAT.map(([c,n])=>{const L=S.hutang.filter(h=>(h.kat||'umum')===c),o=L.filter(h=>!h.lunas).reduce((s,h)=>s+h.qty*hp(h),0);
-  return `<h2 style="margin-top:18px">${n} <span class="chip">${rp(o)}</span> <span class="mu">${L.length} item</span></h2><div class="tw" style="margin-top:0"><table><thead><tr><th>Tgl</th><th>Distributor</th><th>Kode</th><th>Barang</th><th class="n">Qty</th><th>Keterangan</th><th class="n">HPP</th><th class="n">Total</th><th>Lunas</th><th></th></tr></thead><tbody>${L.map(hRow).join('')||'<tr><td colspan="10" class="mu">Belum ada hutangan.</td></tr>'}</tbody><tfoot><tr style="background:var(--ok)"><td colspan="7"><b>Total ${n} (belum lunas)</b></td><td class="n"><b>${rp(o)}</b></td><td colspan="2"></td></tr></tfoot></table></div>`}).join('');
+ const matchesHutang=h=>{if(!hSearch)return true;const hay=[h.tgl,h.pihak,h.id,h.nama,h.ket,h.kat].join(' ').toLocaleLowerCase('id');return hay.includes(hSearch)};
+ $('hGroups').innerHTML=KAT.map(([c,n])=>{const L=S.hutang.filter(h=>(h.kat||'umum')===c),visible=L.filter(matchesHutang),o=L.filter(h=>!h.lunas).reduce((s,h)=>s+h.qty*hp(h),0);
+  const empty=hSearch?'Tidak ditemukan. Coba kata kunci lain.':'Belum ada hutangan.';
+  return `<h2 style="margin-top:18px">${n} <span class="chip">${rp(o)}</span> <span class="mu">${visible.length} dari ${L.length} item tampil</span></h2><div class="tw" style="margin-top:0"><table><thead><tr><th>Tgl</th><th>Distributor</th><th>Kode</th><th>Barang</th><th class="n">Qty</th><th>Keterangan</th><th class="n">HPP</th><th class="n">Total</th><th>Lunas</th><th></th></tr></thead><tbody>${visible.map(hRow).join('')||`<tr><td colspan="10" class="mu">${empty}</td></tr>`}</tbody><tfoot><tr style="background:var(--ok)"><td colspan="7"><b>Total ${n} (belum lunas)</b></td><td class="n"><b>${rp(o)}</b></td><td colspan="2"></td></tr></tfoot></table></div>`}).join('');
  const tg=c=>S.hutang.filter(h=>(h.kat||'umum')===c&&!h.lunas).reduce((s,h)=>s+h.qty*hp(h),0),lun=S.hutang.filter(h=>h.lunas).reduce((s,h)=>s+h.qty*hp(h),0);
  $('hTot').innerHTML=`<b>Total keseluruhan hutang: ${rp(tg('bpjs')+tg('umum')+tg('reagen'))}</b><br><span class="mu">BPJS ${rp(tg('bpjs'))} · Umum/Asuransi ${rp(tg('umum'))} · Reagen ${rp(tg('reagen'))}${lun?' · Sudah lunas '+rp(lun):''}</span>`;
  $('kBody').innerHTML=S.kosong.map(k=>`<tr class="${k.ok?'done':''}"><td>${k.tgl}</td><td>${esc(k.nama)}</td><td class="n">${k.qty}</td><td class="n">${rp(k.qty*hp(k))}</td><td>${esc(k.cat)}</td><td><input type="checkbox" style="width:auto" data-c="k" data-k="${k.k}" ${k.ok?'checked':''}></td><td><button class="del" data-a="kd" data-k="${k.k}">✕</button></td></tr>`).join('')||'<tr><td colspan="7" class="mu">Belum ada obat kosong.</td></tr>';
