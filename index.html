@@ -659,12 +659,12 @@ function markAllPaid(){
   msg.textContent='Periksa jumlahnya. Klik tombol sekali lagi untuk melanjutkan.';
   return;
  }
- unpaid.forEach(x=>{x.lunas=true;});
+ S.hutang=S.hutang.filter(x=>!unpaid.includes(x));
  save();
  btn.dataset.confirming='';
  btn.textContent='✓ Tandai semua hutang belum lunas sebagai lunas';
  render();
- msg.textContent='Berhasil! '+unpaid.length+' hutang sudah ditandai lunas.';
+ msg.textContent='Berhasil! '+unpaid.length+' riwayat hutang lunas dihapus.';
 }
 const allPaidButton=$('hAllPaid');
 if(allPaidButton){
@@ -744,7 +744,12 @@ document.addEventListener('change',e=>{
  const c=e.target.closest('[data-c]');if(!c)return;
  const list=c.dataset.c==='h'?S.hutang:S.kosong;
  const it=list.find(x=>x.k===c.dataset.k);
- if(it){if(c.dataset.c==='h')it.lunas=c.checked;else it.ok=c.checked}
+ if(it){
+  if(c.dataset.c==='h'){
+   if(c.checked)S.hutang=S.hutang.filter(x=>x.k!==it.k);
+   else it.lunas=false;
+  }else it.ok=c.checked;
+ }
  save();render();
 });
 
